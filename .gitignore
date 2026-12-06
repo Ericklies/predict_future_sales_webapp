@@ -1,0 +1,26 @@
+# Entorno virtual y secretos
+.venv/
+venv/
+.env
+.streamlit/secrets.toml
+
+# Datos crudos de Kaggle (nunca se versionan). data/ solo guarda agregados.
+sales_train.csv
+data/raw/
+*.pkl
+
+# Logs
+logs/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Editores / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

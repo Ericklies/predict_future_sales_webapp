@@ -1,0 +1,72 @@
+# Decisiones de diseño (ADR) — Web app
+
+## ADR-01. La web app no carga el modelo
+
+Solo consume el API (`services/api.py`). No hay `joblib` ni `scikit-learn`
+en `requirements.txt`.
+
+## ADR-02. Lags calculados por el pipeline, no por la app
+
+- **Contexto.** El PDF sugiere que la app calcule los lags desde el
+  histórico. El pipeline de la Fase 2 ya lo hace internamente con su
+  histórico embebido y solo recibe `date_block_num`, `shop_id`, `item_id`.
+- **Decisión.** El formulario no pide lags. Se muestran como controles
+  deshabilitados con los valores precalculados en `data/pares_test.parquet`
+  para que el usuario entienda la predicción.
+- **Verificación.** Los valores de `pares_test.parquet` coinciden con las
+  variables internas del pipeline para las 214 200 filas (lags exactos;
+  medias y precio con diferencias de redondeo ≤ 0,003).
+
+## ADR-03. Solo pares de `test.csv` y mes 34
+
+- **Decisión (usuario).** Selectores restringidos a las 42 tiendas y 5 100
+  productos de `test.csv`; mes fijo noviembre 2015 (el API acepta 0–34).
+- **Coherencia.** Como `test.csv` es un producto cartesiano, toda tienda ×
+  producto ofrecido es válido. La categoría filtra los productos, así que
+  no se puede elegir un producto de otra categoría. Antes de enviar se
+  valida: par en test, categoría coherente, historial ≥ 0, precio > 0.
+
+## ADR-04. Sin opción "No disponible" en los campos enviados
+
+Las 3 columnas enviadas no admiten `null` en el API (ADR-02 del API). La
+opción "No disponible" (código `"NA"`) solo aparece en el precio
+informativo cuando el producto no se vendió en octubre 2015.
+`a_nativo("NA")` → `None` queda implementado por si se agregan campos
+opcionales.
+
+## ADR-05. Combinación típica
+
+`test.csv` tiene la misma frecuencia para todas las tiendas y productos,
+así que la moda simple no distingue. Se usa la moda ponderada por ventas
+históricas: tienda 31 y producto 20949 (bolsa de marca, categoría 71).
+
+## ADR-06. Datos ligeros del Dashboard (2 MB)
+
+Agregado por (mes, tienda, categoría) + top 30 productos por (mes,
+tienda) + catálogos + pares de test. Ver README. Los ingresos se
+calculan como `item_cnt_day × item_price` (las devoluciones restan).
+
+## ADR-07. Tema y paleta
+
+- `.streamlit/config.toml` con `[theme.light]` y `[theme.dark]`
+  (Streamlit 1.68). Las gráficas usan `st.plotly_chart(theme=None)` y una
+  plantilla propia que lee `st.context.theme.type`.
+- **Paleta PROVISIONAL**: la paleta de referencia validada (azul
+  `#257de0`/`#338ced`, acento naranja, escala secuencial de un tono). El
+  usuario pidió usar los colores de la Universidad Galileo a partir de una
+  imagen que todavía no se recibió; al recibirla se actualizan
+  `core/config.py → PALETA` y `.streamlit/config.toml`.
+- Reglas de visualización: un eje Y por gráfica (estacionalidad en dos
+  paneles), escala secuencial de un solo tono en el heatmap, tooltips en
+  todas las marcas.
+
+## ADR-08. Manejo de errores y timeouts
+
+connect = 3 s, read = 30 s (el API en HF Spaces puede tardar al
+despertar). `/health` se consulta con caché de 15 s y un botón
+"Reintentar conexión". Mensajes en español por tipo de error (README).
+
+## ADR-09. Fecha y hora
+
+Se muestra la hora del servidor del API convertida a
+`dd/mm/aaaa - HH:mm:ss`. En HF Spaces esa hora es UTC.

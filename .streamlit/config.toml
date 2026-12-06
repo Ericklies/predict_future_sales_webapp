@@ -1,0 +1,29 @@
+# Tema claro y oscuro. El usuario cambia entre ambos en el menú ⋮ →
+# Settings. Colores PROVISIONALES (paleta de referencia validada) hasta
+# recibir los de la Universidad Galileo; deben coincidir con
+# core/config.py -> PALETA.
+
+[server]
+port = 8501
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+font = "sans-serif"
+baseRadius = "medium"
+
+[theme.light]
+primaryColor = "#257de0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f5f8"
+textColor = "#191919"
+borderColor = "#e5e5e5"
+
+[theme.dark]
+primaryColor = "#338ced"
+backgroundColor = "#191919"
+secondaryBackgroundColor = "#242424"
+textColor = "#efefef"
+borderColor = "#333333"

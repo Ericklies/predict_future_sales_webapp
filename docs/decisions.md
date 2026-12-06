@@ -51,11 +51,24 @@ calculan como `item_cnt_day × item_price` (las devoluciones restan).
 - `.streamlit/config.toml` con `[theme.light]` y `[theme.dark]`
   (Streamlit 1.68). Las gráficas usan `st.plotly_chart(theme=None)` y una
   plantilla propia que lee `st.context.theme.type`.
-- **Paleta PROVISIONAL**: la paleta de referencia validada (azul
-  `#257de0`/`#338ced`, acento naranja, escala secuencial de un tono). El
-  usuario pidió usar los colores de la Universidad Galileo a partir de una
-  imagen que todavía no se recibió; al recibirla se actualizan
-  `core/config.py → PALETA` y `.streamlit/config.toml`.
+- **Paleta institucional de la Universidad Galileo** (proporcionada por
+  el usuario): azul marino `#002B5C` (mar), terracota `#E2725B` (tierra)
+  y celeste `#5DADE2` (firmamento).
+  - Tema claro: marcas y botón primario en azul marino; acento
+    terracota (segundo panel de estacionalidad, filas con error).
+  - Tema oscuro (fondo `#0E1726`): marcas en celeste, porque el azul
+    marino no contrasta sobre fondo oscuro; acento terracota.
+  - Heatmap: escala secuencial de un solo tono, de celeste claro a azul
+    marino (en oscuro, invertida).
+  - Validación (contraste WCAG y OKLab con simulación de daltonismo
+    Machado): marcas vs superficie 14,0 / 3,1 (claro) y 7,3 / 5,8
+    (oscuro), ≥ 3:1; separación entre series ΔE 44,5 / 25,1 normal y
+    33,5 / 19,1 con daltonismo (mínimo 15 y 8).
+  - El celeste sobre blanco tiene 2,5:1, por eso en el tema claro solo
+    aparece dentro de la escala del heatmap.
+  - Limitación conocida: en tema oscuro el texto del botón primario
+    (blanco sobre celeste) tiene bajo contraste; Streamlit no permite
+    configurar ese color.
 - Reglas de visualización: un eje Y por gráfica (estacionalidad en dos
   paneles), escala secuencial de un solo tono en el heatmap, tooltips en
   todas las marcas.

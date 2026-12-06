@@ -69,4 +69,19 @@ Ejecutado con `streamlit.testing` contra el API real (uvicorn en
   `lote de 3 filas: 3 válidas, 0 con error`.
 - Pruebas automáticas: API 22/22, web app 10/10.
 
-Capturas en [screenshots/](screenshots/).
+### Con Docker (2026-12-06, Docker 29.9, `docker compose up --build`)
+
+- Imágenes: `predict_future_sales_api:1.0.0` (806 MB) y
+  `predict_future_sales_webapp:1.0.0` (943 MB).
+- El API pasa su healthcheck (`healthy`) y la web app arranca después.
+- `curl` al contenedor: `/health` 200, `/predict_one_row` 200 (0,3998
+  para 5/5037), lote mixto 200 con
+  `"error": "shop_id: debe ser un número entero"` en la fila inválida.
+- La web app en contenedor llama al API por la red interna
+  (`SALES_API_URL=http://api:8000`); el log del API registra las
+  solicitudes desde `172.18.0.3`.
+- `TZ=America/Guatemala` en compose: el timestamp coincide con la hora
+  local.
+
+Capturas en [screenshots/](screenshots/), tomadas sobre los contenedores
+con `scripts/capturas.py` (Playwright).

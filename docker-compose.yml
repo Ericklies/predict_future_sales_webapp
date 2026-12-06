@@ -6,6 +6,8 @@ services:
   api:
     build: ../predict_future_sales_api
     image: predict_future_sales_api:1.0.0
+    environment:
+      TZ: America/Guatemala   # timestamp de las respuestas en hora local
     ports:
       - "8000:8000"
     healthcheck:
@@ -24,6 +26,7 @@ services:
     image: predict_future_sales_webapp:1.0.0
     environment:
       SALES_API_URL: http://api:8000
+      TZ: America/Guatemala
     ports:
       - "8501:8501"
     depends_on:

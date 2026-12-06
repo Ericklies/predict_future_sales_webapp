@@ -1,7 +1,7 @@
-# Tema claro y oscuro. El usuario cambia entre ambos en el menú ⋮ →
-# Settings. Colores PROVISIONALES (paleta de referencia validada) hasta
-# recibir los de la Universidad Galileo; deben coincidir con
-# core/config.py -> PALETA.
+# Tema claro y oscuro con los colores de la Universidad Galileo:
+# azul marino #002B5C, terracota #E2725B, celeste #5DADE2.
+# El usuario cambia entre ambos en el menú ⋮ -> Settings. Debe coincidir
+# con core/config.py -> PALETA.
 
 [server]
 port = 8501
@@ -15,15 +15,17 @@ font = "sans-serif"
 baseRadius = "medium"
 
 [theme.light]
-primaryColor = "#257de0"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f3f5f8"
-textColor = "#191919"
-borderColor = "#e5e5e5"
+primaryColor = "#002B5C"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F2F5F9"
+textColor = "#1A1F29"
+borderColor = "#E3E8EF"
+linkColor = "#002B5C"
 
 [theme.dark]
-primaryColor = "#338ced"
-backgroundColor = "#191919"
-secondaryBackgroundColor = "#242424"
-textColor = "#efefef"
-borderColor = "#333333"
+primaryColor = "#5DADE2"
+backgroundColor = "#0E1726"
+secondaryBackgroundColor = "#16233A"
+textColor = "#E8EEF6"
+borderColor = "#22304A"
+linkColor = "#5DADE2"

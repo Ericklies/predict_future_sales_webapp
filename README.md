@@ -133,7 +133,9 @@ precio como controles deshabilitados (solo informativos).
 
 ## Tema claro y oscuro
 
-`.streamlit/config.toml` define `[theme.light]` y `[theme.dark]`; el
+Colores de la Universidad Galileo: azul marino `#002B5C`, terracota
+`#E2725B` y celeste `#5DADE2`. `.streamlit/config.toml` define
+`[theme.light]` y `[theme.dark]`; el
 usuario cambia en el menú ⋮ → *Settings*. Las gráficas leen
 `st.context.theme.type` y aplican la paleta de `core/config.py`.
 

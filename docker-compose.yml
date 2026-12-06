@@ -1,0 +1,31 @@
+# API + web app juntos. Requiere los dos repos clonados lado a lado:
+#   carpeta/
+#     predict_future_sales_api/
+#     predict_future_sales_webapp/   <- ejecutar aquí: docker compose up --build
+services:
+  api:
+    build: ../predict_future_sales_api
+    image: predict_future_sales_api:1.0.0
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  webapp:
+    build: .
+    image: predict_future_sales_webapp:1.0.0
+    environment:
+      SALES_API_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy

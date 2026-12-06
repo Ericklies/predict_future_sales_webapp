@@ -1,0 +1,435 @@
+"""Carga de datos con caché, filtros y agregaciones del Dashboard.
+
+Regla de capas: este módulo obtiene y transforma datos y NO dibuja nada.
+Todas las lecturas de archivo usan ``st.cache_data``.
+"""
+
+from dataclasses import dataclass
+
+import pandas as pd
+import streamlit as st
+
+from core import config
+
+
+def etiqueta(nombre: str, identificador: int) -> str:
+    """Formato de negocio ``Nombre (ID)``.
+
+    Args:
+        nombre: Nombre original (ruso) o traducido.
+        identificador: ID numérico.
+
+    Returns:
+        Texto ``"Nombre (ID)"``.
+    """
+    return f"{nombre} ({int(identificador)})"
+
+
+def etiqueta_periodo(bloque: int) -> str:
+    """Convierte ``date_block_num`` a ``mmm-aaaa`` en español.
+
+    Args:
+        bloque: Mes consecutivo desde enero 2013.
+
+    Returns:
+        Texto como ``"nov-2015"``.
+    """
+    anio = config.PRIMER_ANIO + bloque // 12
+    return f"{config.MESES_ES[bloque % 12]}-{anio}"
+
+
+# ---------------------------------------------------------------------------
+# Catálogos
+# ---------------------------------------------------------------------------
+@st.cache_data(show_spinner=False)
+def cargar_tiendas() -> pd.DataFrame:
+    """Catálogo de tiendas con etiqueta ``Nombre (ID)``.
+
+    Returns:
+        Columnas ``shop_id``, ``nombre``, ``ciudad``, ``en_test``,
+        ``tienda``.
+    """
+    tiendas = pd.read_csv(config.ARCHIVO_TIENDAS)
+    tiendas["tienda"] = [
+        etiqueta(n, i)
+        for n, i in zip(tiendas.nombre, tiendas.shop_id, strict=True)
+    ]
+    return tiendas
+
+
+@st.cache_data(show_spinner=False)
+def cargar_categorias() -> pd.DataFrame:
+    """Catálogo de categorías traducidas al español.
+
+    Returns:
+        Columnas ``item_category_id``, ``nombre``, ``familia``,
+        ``nombre_ru``, ``categoria``.
+    """
+    categorias = pd.read_csv(config.ARCHIVO_CATEGORIAS)
+    categorias["categoria"] = [
+        etiqueta(n, i)
+        for n, i in zip(
+            categorias.nombre, categorias.item_category_id, strict=True
+        )
+    ]
+    return categorias
+
+
+@st.cache_data(show_spinner=False)
+def cargar_productos() -> pd.DataFrame:
+    """Catálogo de productos con etiqueta ``Nombre (ID)``.
+
+    Returns:
+        Columnas ``item_id``, ``nombre``, ``item_category_id``,
+        ``en_test``, ``producto``.
+    """
+    productos = pd.read_parquet(config.ARCHIVO_PRODUCTOS)
+    productos["producto"] = [
+        etiqueta(n, i)
+        for n, i in zip(productos.nombre, productos.item_id, strict=True)
+    ]
+    return productos
+
+
+# ---------------------------------------------------------------------------
+# Ventas para el Dashboard
+# ---------------------------------------------------------------------------
+def _agregar_calendario(frame: pd.DataFrame) -> pd.DataFrame:
+    """Agrega año, mes del año y fecha del periodo.
+
+    Args:
+        frame: Datos con ``date_block_num``.
+
+    Returns:
+        Copia con ``anio``, ``mes`` (1–12) y ``periodo`` (Timestamp).
+    """
+    bloque = frame["date_block_num"].astype(int)
+    frame = frame.assign(
+        anio=config.PRIMER_ANIO + bloque // 12, mes=bloque % 12 + 1
+    )
+    frame["periodo"] = pd.to_datetime(
+        {"year": frame["anio"], "month": frame["mes"], "day": 1}
+    )
+    return frame
+
+
+@st.cache_data(show_spinner="Cargando ventas…")
+def cargar_ventas() -> pd.DataFrame:
+    """Ventas por (mes, tienda, categoría) con etiquetas de negocio.
+
+    Returns:
+        DataFrame con unidades, ingresos, calendario y etiquetas.
+    """
+    ventas = pd.read_parquet(config.ARCHIVO_VENTAS)
+    ventas = _agregar_calendario(ventas)
+    tiendas = cargar_tiendas()[["shop_id", "tienda"]]
+    categorias = cargar_categorias()[
+        ["item_category_id", "categoria", "familia"]
+    ]
+    ventas = ventas.merge(tiendas, on="shop_id", how="left")
+    ventas = ventas.merge(categorias, on="item_category_id", how="left")
+    return ventas.astype({"unidades": "int64", "ingresos": "float64"})
+
+
+@st.cache_data(show_spinner=False)
+def cargar_top_productos() -> pd.DataFrame:
+    """Top 30 productos por (mes, tienda) con su categoría.
+
+    Returns:
+        DataFrame con unidades, ingresos y etiquetas.
+    """
+    top = pd.read_parquet(config.ARCHIVO_TOP_PRODUCTOS)
+    productos = cargar_productos()[["item_id", "producto", "item_category_id"]]
+    return top.merge(productos, on="item_id", how="left")
+
+
+@dataclass
+class Filtros:
+    """Selección del usuario en la fila de filtros.
+
+    Attributes:
+        tiendas: IDs de tienda (vacío = todas).
+        categorias: IDs de categoría (vacío = todas).
+        bloque_inicio: Primer mes del rango (incluido).
+        bloque_fin: Último mes del rango (incluido).
+    """
+
+    tiendas: list[int]
+    categorias: list[int]
+    bloque_inicio: int
+    bloque_fin: int
+
+    def activos(self, bloque_min: int, bloque_max: int) -> bool:
+        """Indica si algún filtro restringe los datos.
+
+        Args:
+            bloque_min: Primer mes disponible.
+            bloque_max: Último mes disponible.
+
+        Returns:
+            ``True`` si hay filtros activos.
+        """
+        return bool(
+            self.tiendas
+            or self.categorias
+            or self.bloque_inicio > bloque_min
+            or self.bloque_fin < bloque_max
+        )
+
+
+def filtrar(frame: pd.DataFrame, filtros: Filtros) -> pd.DataFrame:
+    """Aplica tienda, categoría y rango de meses.
+
+    Args:
+        frame: Datos con ``shop_id``, ``item_category_id`` y
+            ``date_block_num``.
+        filtros: Selección del usuario.
+
+    Returns:
+        Subconjunto filtrado.
+    """
+    mascara = frame["date_block_num"].between(
+        filtros.bloque_inicio, filtros.bloque_fin
+    )
+    if filtros.tiendas:
+        mascara &= frame["shop_id"].isin(filtros.tiendas)
+    if filtros.categorias:
+        mascara &= frame["item_category_id"].isin(filtros.categorias)
+    return frame.loc[mascara]
+
+
+def calcular_kpis(frame: pd.DataFrame) -> dict[str, float | str]:
+    """KPIs del Dashboard.
+
+    Args:
+        frame: Ventas (filtradas o totales).
+
+    Returns:
+        Unidades, ingresos, promedio mensual de unidades y tienda líder
+        con su participación.
+    """
+    unidades = float(frame["unidades"].sum())
+    meses = frame["date_block_num"].nunique()
+    por_tienda = frame.groupby("tienda")["unidades"].sum()
+    lider = por_tienda.idxmax() if len(por_tienda) else "—"
+    unidades_lider = float(por_tienda.max()) if len(por_tienda) else 0.0
+    return {
+        "unidades": unidades,
+        "ingresos": float(frame["ingresos"].sum()),
+        "promedio_mensual": unidades / meses if meses else 0.0,
+        "tienda_lider": lider,
+        "unidades_lider": unidades_lider,
+    }
+
+
+def serie_mensual(frame: pd.DataFrame) -> pd.DataFrame:
+    """Unidades e ingresos por mes.
+
+    Args:
+        frame: Ventas filtradas.
+
+    Returns:
+        Una fila por periodo.
+    """
+    return (
+        frame.groupby("periodo", as_index=False)[["unidades", "ingresos"]]
+        .sum()
+        .sort_values("periodo")
+    )
+
+
+def por_dimension(
+    frame: pd.DataFrame, dimension: str, metrica: str, top: int | None = None
+) -> pd.DataFrame:
+    """Total de la métrica por una dimensión, de mayor a menor.
+
+    Args:
+        frame: Ventas filtradas.
+        dimension: Columna de agrupación (``tienda``, ``categoria``...).
+        metrica: ``unidades`` o ``ingresos``.
+        top: Si se indica, conserva solo los ``top`` mayores.
+
+    Returns:
+        DataFrame ordenado de mayor a menor.
+    """
+    total = (
+        frame.groupby(dimension, as_index=False)[metrica]
+        .sum()
+        .sort_values(metrica, ascending=False)
+    )
+    return total.head(top) if top else total
+
+
+def top_productos(
+    top: pd.DataFrame, filtros: Filtros, metrica: str
+) -> pd.DataFrame:
+    """Productos más vendidos dentro de los filtros.
+
+    Se calcula sobre el top 30 por (mes, tienda); en subconjuntos muy
+    pequeños puede omitir productos con pocas ventas (ver README).
+
+    Args:
+        top: Tabla de ``cargar_top_productos``.
+        filtros: Selección del usuario.
+        metrica: ``unidades`` o ``ingresos``.
+
+    Returns:
+        Los ``TOP_N_GRAFICAS`` productos con mayor métrica.
+    """
+    return por_dimension(
+        filtrar(top, filtros), "producto", metrica, config.TOP_N_GRAFICAS
+    )
+
+
+def matriz_heatmap(
+    frame: pd.DataFrame, dimension: str, metrica: str, top: int
+) -> pd.DataFrame:
+    """Matriz dimensión × mes para el heatmap.
+
+    Args:
+        frame: Ventas filtradas.
+        dimension: ``tienda`` o ``categoria``.
+        metrica: ``unidades`` o ``ingresos``.
+        top: Número de filas (las de mayor total).
+
+    Returns:
+        Tabla pivote con filas = dimensión y columnas = periodo.
+    """
+    lideres = por_dimension(frame, dimension, metrica, top)[dimension]
+    subset = frame.loc[frame[dimension].isin(lideres)]
+    matriz = subset.pivot_table(
+        index=dimension,
+        columns="periodo",
+        values=metrica,
+        aggfunc="sum",
+        fill_value=0,
+    )
+    return matriz.loc[lideres]
+
+
+def estacionalidad(frame: pd.DataFrame) -> pd.DataFrame:
+    """Promedio por mes del año de los totales mensuales.
+
+    Args:
+        frame: Ventas filtradas.
+
+    Returns:
+        Una fila por mes del año (1–12) con unidades e ingresos medios y
+        el número de años promediados.
+    """
+    mensual = frame.groupby(["anio", "mes"], as_index=False)[
+        ["unidades", "ingresos"]
+    ].sum()
+    resumen = mensual.groupby("mes", as_index=False).agg(
+        unidades=("unidades", "mean"),
+        ingresos=("ingresos", "mean"),
+        anios=("anio", "nunique"),
+    )
+    resumen["mes_nombre"] = [config.MESES_ES[m - 1] for m in resumen.mes]
+    return resumen
+
+
+def tabla_negocio(frame: pd.DataFrame) -> pd.DataFrame:
+    """Datos filtrados con columnas en español para la tabla desplegable.
+
+    Args:
+        frame: Ventas filtradas.
+
+    Returns:
+        DataFrame listo para ``st.dataframe``.
+    """
+    tabla = frame.assign(
+        periodo=[etiqueta_periodo(b) for b in frame["date_block_num"]]
+    )[["periodo", "tienda", "familia", "categoria", "unidades", "ingresos"]]
+    tabla = tabla.sort_values(["periodo", "tienda"]).round({"ingresos": 0})
+    return tabla.rename(columns=config.COLUMNAS_ES)
+
+
+# ---------------------------------------------------------------------------
+# Datos para el formulario de Predicción
+# ---------------------------------------------------------------------------
+@st.cache_data(show_spinner="Cargando pares de test…")
+def cargar_pares_test() -> pd.DataFrame:
+    """Pares de ``test.csv`` con el historial calculado para el mes 34.
+
+    Returns:
+        DataFrame indexado por (``shop_id``, ``item_id``).
+    """
+    pares = pd.read_parquet(config.ARCHIVO_PARES_TEST)
+    return pares.set_index(["shop_id", "item_id"]).sort_index()
+
+
+@st.cache_data(show_spinner=False)
+def opciones_prediccion() -> dict[str, pd.DataFrame]:
+    """Tiendas, categorías y productos permitidos (solo pares de test).
+
+    Returns:
+        Diccionario con ``tiendas``, ``categorias`` y ``productos``.
+    """
+    pares = cargar_pares_test().reset_index()
+    tiendas = cargar_tiendas()
+    tiendas = tiendas.loc[tiendas.shop_id.isin(pares.shop_id.unique())]
+    productos = cargar_productos()
+    productos = productos.loc[productos.item_id.isin(pares.item_id.unique())]
+    categorias = cargar_categorias()
+    categorias = categorias.loc[
+        categorias.item_category_id.isin(productos.item_category_id)
+    ]
+    return {
+        "tiendas": tiendas.sort_values("shop_id"),
+        "categorias": categorias.sort_values("item_category_id"),
+        "productos": productos.sort_values("item_id"),
+    }
+
+
+@st.cache_data(show_spinner=False)
+def par_tipico() -> dict[str, int]:
+    """Combinación típica para los valores iniciales.
+
+    ``test.csv`` es un producto cartesiano (todas las tiendas × todos los
+    productos), así que la moda simple no distingue. Se usa la moda
+    ponderada por ventas: la tienda y el producto de test con más unidades
+    vendidas en el histórico.
+
+    Returns:
+        ``shop_id``, ``item_id`` e ``item_category_id``.
+    """
+    pares = cargar_pares_test().reset_index()
+    tienda = pares.groupby("shop_id")["unidades_historicas"].sum().idxmax()
+    producto = pares.groupby("item_id")["unidades_historicas"].sum().idxmax()
+    productos = cargar_productos().set_index("item_id")
+    return {
+        "shop_id": int(tienda),
+        "item_id": int(producto),
+        "item_category_id": int(productos.loc[producto, "item_category_id"]),
+    }
+
+
+def historial_par(shop_id: int, item_id: int) -> dict[str, float] | None:
+    """Historial informativo de un par (lo que el pipeline calculará).
+
+    Args:
+        shop_id: ID de la tienda.
+        item_id: ID del producto.
+
+    Returns:
+        Diccionario de variables o ``None`` si no es un par de test.
+    """
+    pares = cargar_pares_test()
+    clave = (int(shop_id), int(item_id))
+    if clave not in pares.index:
+        return None
+    return {k: float(v) for k, v in pares.loc[clave].items()}
+
+
+def es_par_test(shop_id: int, item_id: int) -> bool:
+    """Valida que el par exista en ``test.csv``.
+
+    Args:
+        shop_id: ID de la tienda.
+        item_id: ID del producto.
+
+    Returns:
+        ``True`` si el par está en ``test.csv``.
+    """
+    return (int(shop_id), int(item_id)) in cargar_pares_test().index

@@ -109,9 +109,10 @@ precio como controles deshabilitados (solo informativos).
 
 | Sección | Variable | Control | Se envía |
 |---|---|---|---|
-| Tienda y producto | Categoría | selectbox con búsqueda (filtra productos) | No (coherencia) |
-| Tienda y producto | Tienda | selectbox "Nombre (ID)" | `shop_id` |
-| Tienda y producto | Producto | selectbox "Nombre (ID)" | `item_id` |
+| Tienda y producto | 1. Tienda | selectbox "Nombre (ID)" o "Todas las tiendas" | `shop_id` |
+| Tienda y producto | 2. Categoría principal | selectbox o "Todas" (filtra el nivel 3) | No (coherencia) |
+| Tienda y producto | 3. Categoría 2 | selectbox o "Todas" (filtra productos) | No (coherencia) |
+| Tienda y producto | 4. Producto | selectbox "Nombre (ID)" o "Todos los productos" | `item_id` |
 | Mes a predecir | Mes | fijo: noviembre 2015 | `date_block_num = 34` |
 | Historial de ventas | Lags 1/2/3/6/12, medias 3/6 | slider deshabilitado (rango observado) | No |
 | Historial de ventas | Meses desde la primera venta | campo numérico deshabilitado | No |
@@ -122,8 +123,18 @@ precio como controles deshabilitados (solo informativos).
 - Valores iniciales: la tienda y el producto de test con más unidades
   históricas (moda ponderada; `test.csv` es un producto cartesiano y la
   moda simple no distingue).
-- **Varias combinaciones**: matriz variables × pares, botones `+`/`−`
-  (1 a 8 pares), modal con tabla y filas con error resaltadas.
+- **Predicción total (consolidada)**: en "Una combinación", si la tienda
+  o el producto quedan en "Todas", el botón cambia a "Predecir total
+  (N pares)". La app envía todos los pares de test de la selección a
+  `/predict_multiple_rows` en lotes de 1 000 filas (barra de progreso) y
+  abre un modal con la suma, la comparación con las ventas reales de
+  oct-2015, el desglose por tienda, categoría principal, categoría 2 y
+  los 15 productos principales, y un CSV con el detalle por par (UUID
+  incluido). Todo test (214 200 pares) son 215 solicitudes: ~44 s con
+  el API local. Ver ADR-11.
+- **Varias combinaciones**: matriz variables × pares en el mismo orden
+  de niveles (sin "Todas"), botones `+`/`−` (1 a 8 pares), modal con
+  tabla y filas con error resaltadas.
 
 ## Manejo de errores
 

@@ -107,3 +107,31 @@ despertar). `/health` se consulta con caché de 15 s y un botón
 
 Se muestra la hora del servidor del API convertida a
 `dd/mm/aaaa - HH:mm:ss`. En HF Spaces esa hora es UTC.
+
+## ADR-11. Orden de niveles y predicción total en "Una combinación"
+
+- **Contexto (pedido del usuario).** Ordenar los campos según los
+  niveles de negocio (1. tienda, 2. categoría principal, 3. categoría 2,
+  4. producto) y poder predecir el total de una tienda, una categoría o
+  todo el catálogo.
+- **Orden.** Los formularios de una y de varias combinaciones usan ese
+  orden. Cada nivel filtra al siguiente (la categoría 2 depende de la
+  principal; los productos, de ambas), así no se puede elegir un
+  producto fuera de sus categorías.
+- **"Todas" solo en una combinación.** Cada nivel ofrece "Todas"; si la
+  tienda o el producto quedan en "Todas", la predicción es consolidada.
+  La matriz de n pares no lo ofrece: cada columna es un par concreto.
+- **Cómo se calcula.** La web app no suma nada que el modelo no haya
+  predicho: arma la lista de pares de `test.csv` que cumplen la
+  selección y los envía a `/predict_multiple_rows` en lotes de 1 000
+  (límite del API). El total es la suma de las predicciones válidas
+  (ya recortadas a [0, 20] por el API); las filas con error se cuentan
+  y quedan en el CSV, no se suman. Si una solicitud completa falla, el
+  proceso se detiene y no se muestra un total parcial.
+- **Alternativa descartada.** Un endpoint `/predict_total` en el API
+  sería más rápido (una sola llamada), pero cambia el contrato del API
+  ya publicado (v1.0.0). Se deja como mejora futura.
+- **Verificación (2026-12-06).** Todo test: 214 200 pares, 215
+  solicitudes, 43,5 s contra el API en Docker, 0 errores, total
+  58 506,71 unidades; `outputs/submission.csv` de la fase 2 suma
+  58 506,73 (diferencia por redondeo del JSON).

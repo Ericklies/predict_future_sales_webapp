@@ -81,3 +81,42 @@ def test_prediccion_varios_pares_con_error_por_fila() -> None:
         assert len(enviado) == 3
         assert all(f["date_block_num"] == 34 for f in enviado)
         assert any("con error" in w.value for w in app.warning)
+
+
+def _responder_lote(*_: object, **kwargs: object) -> MagicMock:
+    """Simula ``/predict_multiple_rows``: 1 unidad por fila."""
+    respuesta = MagicMock(status_code=200)
+    respuesta.json.return_value = [
+        {
+            "uuid": f"u{i}",
+            "item_cnt_month": 1.0,
+            "timestamp": "2026-12-06 10:00:00",
+            "error": None,
+        }
+        for i, _ in enumerate(kwargs["json"])
+    ]
+    return respuesta
+
+
+def test_prediccion_total_todas_las_tiendas() -> None:
+    """Un producto en todas las tiendas suma la predicción de 42 pares."""
+    with (
+        patch("requests.get", return_value=_salud_ok()),
+        patch("requests.post", side_effect=_responder_lote) as post,
+    ):
+        app = _iniciar()
+        app.button(key="menu_prediccion").click().run()
+        app.selectbox(key="tienda_uno").set_value(-1).run()
+        assert not app.exception
+        boton = next(
+            b for b in app.button if b.label.startswith("Predecir total")
+        )
+        assert boton.label == "Predecir total (42 pares)"
+        boton.click().run()
+        assert not app.exception
+        enviado = post.call_args.kwargs["json"]
+        assert len(enviado) == 42
+        assert len({f["shop_id"] for f in enviado}) == 42
+        assert {f["item_id"] for f in enviado} == {20949}
+        valores = [m.value for m in app.metric]
+        assert "42.0 unidades" in valores

@@ -81,3 +81,29 @@ def test_health_503() -> None:
 def test_fecha_pantalla() -> None:
     assert fecha_pantalla("2026-12-04 20:10:36") == "04/12/2026 - 20:10:36"
     assert fecha_pantalla(None) == "—"
+
+
+def test_predecir_en_lotes_divide_en_solicitudes_de_1000() -> None:
+    """2500 filas → 3 llamadas (1000, 1000, 500) y progreso por lote."""
+
+    def responder(*_: object, **kwargs: object) -> MagicMock:
+        cuerpo = kwargs["json"]
+        respuesta = MagicMock(status_code=200)
+        respuesta.json.return_value = [
+            {"uuid": "u", "item_cnt_month": 1.0, "timestamp": "t"}
+            for _ in cuerpo
+        ]
+        return respuesta
+
+    filas = [
+        {"date_block_num": 34, "shop_id": 5, "item_id": i} for i in range(2500)
+    ]
+    avances: list[tuple[int, int]] = []
+    with patch("requests.post", side_effect=responder) as post:
+        resultado = api.predecir_en_lotes(
+            filas, lambda listos, total: avances.append((listos, total))
+        )
+    tamanos = [len(c.kwargs["json"]) for c in post.call_args_list]
+    assert tamanos == [1000, 1000, 500]
+    assert len(resultado) == 2500
+    assert avances == [(1, 3), (2, 3), (3, 3)]

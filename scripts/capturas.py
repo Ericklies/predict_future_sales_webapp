@@ -111,6 +111,7 @@ def capturar_prediccion(page: Page, url: str) -> None:
     page.screenshot(path=DESTINO / "04_prediccion_1_par_modal.png")
     page.keyboard.press("Escape")
     page.wait_for_timeout(800)
+    capturar_total(page)
 
     page.get_by_role("tab", name="Varias combinaciones").click()
     _esperar_app(page)
@@ -128,6 +129,33 @@ def capturar_prediccion(page: Page, url: str) -> None:
     page.wait_for_selector("[role='dialog']", timeout=ESPERA_MS)
     page.wait_for_timeout(1500)
     page.screenshot(path=DESTINO / "06_prediccion_n_pares_modal.png")
+
+
+def capturar_total(page: Page) -> None:
+    """Predicción consolidada: todas las tiendas × categoría Cine.
+
+    Args:
+        page: Página de Playwright en la pestaña "Una combinación".
+    """
+    panel = page.locator("[role='tabpanel']:visible")
+    for etiqueta, texto in (
+        ("Tienda", "Todas las tiendas"),
+        ("Categoría principal", "Cine"),
+    ):
+        selector = panel.get_by_label(etiqueta, exact=True).first
+        selector.click()
+        selector.fill(texto)
+        page.keyboard.press("Enter")
+        _esperar_app(page)
+    page.get_by_text("Historial de ventas (calculado)").first.click()
+    page.wait_for_timeout(800)
+    page.screenshot(path=DESTINO / "07_prediccion_total_formulario.png")
+    page.get_by_role("button", name="Predecir total").click()
+    page.wait_for_selector("[role='dialog']", timeout=ESPERA_MS)
+    page.wait_for_timeout(1500)
+    page.screenshot(path=DESTINO / "08_prediccion_total_modal.png")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(800)
 
 
 def main() -> None:

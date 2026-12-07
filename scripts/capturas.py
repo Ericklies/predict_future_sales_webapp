@@ -67,6 +67,30 @@ def capturar_dashboard(page: Page, url: str, sufijo: str) -> None:
     page.screenshot(path=DESTINO / f"02_dashboard_graficas_{sufijo}.png")
 
 
+def capturar_jerarquia(page: Page, url: str) -> None:
+    """Gráfica 3 con la categoría principal "Cine" seleccionada.
+
+    Args:
+        page: Página de Playwright.
+        url: URL de la web app.
+    """
+    page.goto(url)
+    _esperar_app(page)
+    selector = page.get_by_role("combobox", name="Categoría principal")
+    selector.click()
+    selector.fill("Cine")
+    page.keyboard.press("Enter")
+    _esperar_app(page)
+    page.get_by_text("3.1 Categoría principal").scroll_into_view_if_needed()
+    page.mouse.wheel(0, -120)
+    page.wait_for_timeout(800)
+    page.screenshot(path=DESTINO / "02b_dashboard_categorias_claro.png")
+    page.get_by_text("3.3 Productos más vendidos").scroll_into_view_if_needed()
+    page.mouse.wheel(0, 250)
+    page.wait_for_timeout(800)
+    page.screenshot(path=DESTINO / "02c_dashboard_productos_claro.png")
+
+
 def capturar_prediccion(page: Page, url: str) -> None:
     """Predicción de 1 par y de n pares con sus modales.
 
@@ -123,6 +147,7 @@ def main() -> None:
             pagina = contexto.new_page()
             capturar_dashboard(pagina, args.url, sufijo)
             if esquema == "light":
+                capturar_jerarquia(pagina, args.url)
                 capturar_prediccion(pagina, args.url)
             contexto.close()
         navegador.close()

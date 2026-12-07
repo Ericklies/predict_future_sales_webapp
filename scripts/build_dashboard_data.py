@@ -124,6 +124,37 @@ CATEGORIAS_ES: dict[int, str] = {
     83: "Baterías",
 }
 
+# Categorías cuyo nombre no sigue el patrón "Principal - Categoría 2".
+JERARQUIA_ESPECIAL: dict[int, tuple[str, str]] = {
+    8: ("Entradas", "Digital"),
+    9: ("Envío de productos", "General"),
+    32: ("Tarjetas de pago", "Cine, música, juegos"),
+    79: ("Servicios", "General"),
+    81: ("Medios vírgenes", "Granel"),
+    82: ("Medios vírgenes", "Unidad"),
+    83: ("Baterías", "General"),
+}
+
+
+def dividir_categoria(item_category_id: int, nombre: str) -> tuple[str, str]:
+    """Separa una categoría en (categoría principal, categoría 2).
+
+    Ejemplo: ``"Juegos PC - Ediciones estándar"`` →
+    ``("Juegos PC", "Ediciones estándar")``.
+
+    Args:
+        item_category_id: ID de la categoría.
+        nombre: Nombre traducido al español.
+
+    Returns:
+        Tupla (principal, categoría 2).
+    """
+    if item_category_id in JERARQUIA_ESPECIAL:
+        return JERARQUIA_ESPECIAL[item_category_id]
+    principal, _, segunda = nombre.partition(" - ")
+    return principal, segunda or "General"
+
+
 CIUDAD_ALIAS: dict[str, str] = {
     "Сергиев": "Сергиев Посад",
     "Выездная": "Выездная торговля",
@@ -333,7 +364,14 @@ def catalogos(raw: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
         columns={"item_category_name": "nombre_ru"}
     )
     categorias["nombre"] = categorias["item_category_id"].map(CATEGORIAS_ES)
-    categorias["familia"] = categorias["nombre"].str.split(" - ").str[0]
+    jerarquia = [
+        dividir_categoria(i, n)
+        for i, n in zip(
+            categorias["item_category_id"], categorias["nombre"], strict=True
+        )
+    ]
+    categorias["familia"] = [f for f, _ in jerarquia]
+    categorias["subcategoria"] = [s for _, s in jerarquia]
 
     productos = raw["items"].rename(columns={"item_name": "nombre"})
     productos["nombre"] = productos["nombre"].str.strip()
@@ -344,7 +382,13 @@ def catalogos(raw: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
             ["shop_id", "nombre", "ciudad", "en_test"]
         ],
         "catalogo_categorias.csv": categorias[
-            ["item_category_id", "nombre", "familia", "nombre_ru"]
+            [
+                "item_category_id",
+                "nombre",
+                "familia",
+                "subcategoria",
+                "nombre_ru",
+            ]
         ],
         "catalogo_productos.parquet": productos[
             ["item_id", "nombre", "item_category_id", "en_test"]

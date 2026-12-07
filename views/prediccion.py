@@ -2,6 +2,7 @@
 
 import streamlit as st
 
+from components.encabezado import encabezado
 from components.forms import formulario_un_par, matriz_pares
 from components.modales import modal_un_par, modal_varios_pares
 from services import api
@@ -19,10 +20,10 @@ def _salud_api() -> api.EstadoApi:
 
 def mostrar_prediccion() -> None:
     """Arma la pantalla de Predicción con pestañas de 1 y n pares."""
-    st.title("Predicción de ventas")
-    st.caption(
+    encabezado(
+        "Predicción de ventas",
         "Estima las unidades que venderá un producto en una tienda en "
-        "noviembre 2015. Solo se ofrecen los pares de test.csv."
+        "noviembre 2015. Solo se ofrecen los pares de test.csv.",
     )
 
     estado = _salud_api()

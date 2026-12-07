@@ -97,34 +97,38 @@ MSG_MODELO_NO_CARGADO: str = (
 )
 
 # --- Paleta (tema claro y oscuro) -------------------------------------------
-# PROVISIONAL hasta recibir los colores de la Universidad Galileo: paleta de
-# referencia validada (CVD y contraste). Cambiar aquí y en
-# .streamlit/config.toml; ver docs/decisions.md.
+# Colores institucionales de la Universidad Galileo:
+#   azul marino #002B5C (mar), terracota #E2725B (tierra),
+#   celeste #5DADE2 (firmamento).
+# Tema claro: marcas en azul marino; tema oscuro: marcas en celeste (el azul
+# marino no contrasta sobre fondo oscuro). Validado: contraste >= 3:1 de las
+# marcas contra la superficie y separación OKLab entre series >= 25 (normal)
+# y >= 19 (daltonismo simulado). Debe coincidir con .streamlit/config.toml.
 PALETA: dict[str, dict[str, str | list[str]]] = {
     "light": {
-        "primario": "#257de0",
-        "acento": "#f47230",
+        "primario": "#002b5c",
+        "acento": "#e2725b",
         "superficie": "#ffffff",
-        "texto": "#191919",
-        "texto_secundario": "#666666",
-        "grilla": "#e5e5e5",
-        "error_fila": "rgba(220, 60, 61, 0.15)",
+        "texto": "#1a1f29",
+        "texto_secundario": "#5b6472",
+        "grilla": "#e3e8ef",
+        "error_fila": "rgba(226, 114, 91, 0.20)",
         "secuencial": [
-            "#cce3fd", "#9dc8f7", "#6aabf1", "#338ced",
-            "#2370cd", "#1757ac", "#0e3d7e",
+            "#e3f1fb", "#b9dcf3", "#8ec5ea", "#5dade2",
+            "#2f7fbf", "#0f5491", "#002b5c",
         ],
     },
     "dark": {
-        "primario": "#338ced",
-        "acento": "#e76624",
-        "superficie": "#191919",
-        "texto": "#efefef",
-        "texto_secundario": "#9c9c9c",
-        "grilla": "#333333",
-        "error_fila": "rgba(220, 60, 61, 0.30)",
+        "primario": "#5dade2",
+        "acento": "#e2725b",
+        "superficie": "#0e1726",
+        "texto": "#e8eef6",
+        "texto_secundario": "#9aa8bb",
+        "grilla": "#22304a",
+        "error_fila": "rgba(226, 114, 91, 0.30)",
         "secuencial": [
-            "#0e3d7e", "#1757ac", "#2370cd", "#338ced",
-            "#6aabf1", "#9dc8f7", "#cce3fd",
+            "#0d2a4d", "#0f4677", "#1d659f", "#3a89c7",
+            "#5dade2", "#94c9ee", "#cfe6f8",
         ],
     },
 }  # fmt: skip

@@ -48,7 +48,9 @@ app.py                    # entrada: config de página, menú y vista activa
 core/config.py            # SALES_API_URL, rutas, menú, nombres ES, paleta
 services/data.py          # carga con caché, filtros, agregaciones
 services/api.py           # cliente HTTP + manejo de errores
-components/               # menu, filtros, kpis, charts, forms, modales, tema
+components/               # menu, filtros, kpis, charts, forms, modales,
+                          # tema, encabezado (logo + estilo de marca)
+assets/logo_galileo.png   # logo de la Universidad Galileo
 views/dashboard.py        # vista Dashboard
 views/prediccion.py       # vista Predicción
 data/                     # agregados ligeros (2 MB) para Dashboard y formulario
@@ -91,8 +93,10 @@ python scripts/build_dashboard_data.py --raw-dir ../Proyecto1_DEVELCD/data/raw
   rango de meses y métrica (unidades / ingresos).
 - KPIs: unidades, ingresos, ventas mensuales promedio y tienda líder. Con
   filtros, cada KPI muestra su variación contra el total.
-- Gráficas (una por fila): evolución mensual, ventas por tienda, top
-  categorías, top productos, heatmap (tienda o categoría × mes) y
+- Gráficas (una por fila): evolución mensual, ventas por tienda,
+  ventas por categoría en tres niveles (3.1 categoría principal → 3.2
+  categoría 2 → 3.3 productos, con selectores para bajar de nivel),
+  heatmap (tienda, categoría principal o categoría × mes) y
   estacionalidad (dos paneles: unidades e ingresos, sin doble eje).
 - Tabla desplegable con los datos filtrados.
 
@@ -134,7 +138,9 @@ precio como controles deshabilitados (solo informativos).
 ## Tema claro y oscuro
 
 Colores de la Universidad Galileo: azul marino `#002B5C`, terracota
-`#E2725B` y celeste `#5DADE2`. `.streamlit/config.toml` define
+`#E2725B`, celeste `#5DADE2` y dorado `#B89A59` (del logo). Barra lateral
+azul marino con acento dorado y logo en la esquina superior derecha.
+`.streamlit/config.toml` define
 `[theme.light]` y `[theme.dark]`; el
 usuario cambia en el menú ⋮ → *Settings*. Las gráficas leen
 `st.context.theme.type` y aplican la paleta de `core/config.py`.

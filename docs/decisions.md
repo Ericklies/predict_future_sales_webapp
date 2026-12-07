@@ -66,20 +66,44 @@ calculan como `item_cnt_day × item_price` (las devoluciones restan).
     33,5 / 19,1 con daltonismo (mínimo 15 y 8).
   - El celeste sobre blanco tiene 2,5:1, por eso en el tema claro solo
     aparece dentro de la escala del heatmap.
-  - Limitación conocida: en tema oscuro el texto del botón primario
-    (blanco sobre celeste) tiene bajo contraste; Streamlit no permite
-    configurar ese color.
+  - Dorado `#B89A59` tomado del fondo del logo: barra lateral azul
+    marino (`[theme.light.sidebar]`/`[theme.dark.sidebar]`) con botón
+    activo dorado, línea dorada bajo los títulos, barra dorada en los
+    subtítulos y borde dorado en los KPIs.
+  - Logo de la universidad (`assets/logo_galileo.png`) en la esquina
+    superior derecha del cuerpo de cada vista
+    (`components/encabezado.py`).
+  - Lo que `config.toml` no cubre se ajusta con CSS mínimo en
+    `aplicar_estilo_marca()`: texto oscuro sobre los botones y etiquetas
+    de fondo claro (dorado en la barra lateral, celeste en tema oscuro)
+    para mantener el contraste.
 - Reglas de visualización: un eje Y por gráfica (estacionalidad en dos
   paneles), escala secuencial de un solo tono en el heatmap, tooltips en
   todas las marcas.
 
-## ADR-08. Manejo de errores y timeouts
+## ADR-08. Jerarquía de categorías en la gráfica 3
+
+- **Contexto (pedido del usuario).** Las 84 categorías son demasiadas
+  para una sola gráfica; el nombre traducido ya sigue el patrón
+  "Principal - Categoría 2" (`Juegos PC - Ediciones estándar`).
+- **Decisión.** `scripts/build_dashboard_data.py` separa cada categoría
+  en `familia` (categoría principal, 18 valores) y `subcategoria`
+  (categoría 2). Las que no siguen el patrón se asignan a mano
+  (`JERARQUIA_ESPECIAL`: Entradas, Envío, Tarjetas de pago, Servicios,
+  Medios vírgenes, Baterías).
+- La gráfica 3 se divide en 3.1 categoría principal, 3.2 categoría 2 y
+  3.3 productos, con dos selectores para bajar de nivel. La opción
+  elegida se resalta y las demás barras se atenúan. Con "Todas", la
+  categoría 2 se etiqueta como `DVD (Cine)` porque hay nombres repetidos.
+- El heatmap también puede agrupar por categoría principal.
+
+## ADR-09. Manejo de errores y timeouts
 
 connect = 3 s, read = 30 s (el API en HF Spaces puede tardar al
 despertar). `/health` se consulta con caché de 15 s y un botón
 "Reintentar conexión". Mensajes en español por tipo de error (README).
 
-## ADR-09. Fecha y hora
+## ADR-10. Fecha y hora
 
 Se muestra la hora del servidor del API convertida a
 `dd/mm/aaaa - HH:mm:ss`. En HF Spaces esa hora es UTC.

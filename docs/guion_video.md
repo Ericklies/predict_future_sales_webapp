@@ -51,6 +51,8 @@
 4. **Predicción de 1 par** (40 s): tienda 31 + producto 20949, abrir
    "Historial de ventas (calculado)", Predecir, leer el modal (unidades,
    fecha, UUID).
+   Luego elegir "Todas las tiendas" y la categoría principal Cine,
+   "Predecir total" y recorrer el desglose del modal (30 s extra).
 5. **Predicción de n pares** (40 s): `+` hasta 3 pares, cambiar tiendas,
    "Predecir 3 pares", mostrar la tabla.
 6. **Manejo de errores** (20 s): detener el API → banner y mensaje en
@@ -75,6 +77,7 @@
 | 7 | Dashboard con filtros activos (claro y oscuro) | 3 |
 | 8 | Modal de 1 par | 3 |
 | 9 | Modal-tabla de n pares | 3 |
+| 9b | Modal "Predicción total" (todas las tiendas × Cine) | 3 |
 | 10 | Banner de API caído | 3 |
 
 ## Checklist antes de grabar

@@ -50,6 +50,7 @@ Alternativa con Docker (desde `predict_future_sales_webapp`):
 | 4 | Ir a Predicción con el API apagado | Banner "No se pudo conectar…" |
 | 5 | Encender el API y pulsar "Reintentar conexión" | Banner desaparece |
 | 6 | Una combinación: tienda 31, producto 20949 → Predecir | Modal con ~16,50 unidades, fecha `dd/mm/aaaa - HH:mm:ss` y UUID |
+| 6b | Una combinación: tienda "Todas las tiendas", categoría principal Cine → Predecir total | Barra de progreso (54 solicitudes) y modal "Predicción total" con ~11 413,9 unidades y desglose |
 | 7 | Varias combinaciones: `+` hasta 3 pares → Predecir 3 pares | Modal con tabla de 3 filas, misma fecha, UUID distinto por fila |
 | 8 | Revisar `predict_future_sales_api/logs/api.log` | Una línea por solicitud con uuid, IP y duración; advertencias |
 
@@ -82,6 +83,16 @@ Ejecutado con `streamlit.testing` contra el API real (uvicorn en
   solicitudes desde `172.18.0.3`.
 - `TZ=America/Guatemala` en compose: el timestamp coincide con la hora
   local.
+
+### Predicción total (2026-12-06, contenedores Docker)
+
+- Todas las tiendas × Cine: 53 046 pares, 54 solicitudes, total
+  **11 413,9 unidades** (oct-2015 real: 12 134; −5,9 %).
+- Todo test (214 200 pares, 215 solicitudes) con el cliente
+  `services.api.predecir_en_lotes`: 43,5 s, 0 errores, total
+  58 506,71; la suma de `outputs/submission.csv` (fase 2) es 58 506,73.
+- Pruebas automáticas: web app 12/12 (incluye lotes 1000/1000/500 y la
+  predicción total de un producto en las 42 tiendas).
 
 Capturas en [screenshots/](screenshots/), tomadas sobre los contenedores
 con `scripts/capturas.py` (Playwright).

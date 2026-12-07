@@ -5,6 +5,7 @@ errores se traducen a ``ApiError`` con un mensaje en español listo para
 mostrar.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -202,3 +203,34 @@ def predecir_varias(filas: list[dict[str, Any]]) -> list[dict[str, Any]]:
         ApiError: Si la llamada completa falla.
     """
     return _post("/predict_multiple_rows", [_fila_json(f) for f in filas])
+
+
+def predecir_en_lotes(
+    filas: list[dict[str, Any]],
+    progreso: Callable[[int, int], None] | None = None,
+    tamano: int = config.TAMANO_LOTE,
+) -> list[dict[str, Any]]:
+    """Predice muchas filas en llamadas de hasta ``tamano`` filas.
+
+    El API acepta como máximo 1000 filas por solicitud, así que la
+    predicción consolidada divide el envío en lotes consecutivos.
+
+    Args:
+        filas: Filas a predecir (cualquier cantidad ≥ 1).
+        progreso: Función opcional ``(lotes_listos, total_lotes)`` que se
+            llama al terminar cada lote.
+        tamano: Filas por solicitud.
+
+    Returns:
+        Un resultado por fila, en el mismo orden.
+
+    Raises:
+        ApiError: Si falla alguna solicitud completa (se detiene ahí).
+    """
+    total_lotes = -(-len(filas) // tamano)
+    resultados: list[dict[str, Any]] = []
+    for numero, inicio in enumerate(range(0, len(filas), tamano), start=1):
+        resultados += predecir_varias(filas[inicio : inicio + tamano])
+        if progreso is not None:
+            progreso(numero, total_lotes)
+    return resultados

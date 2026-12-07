@@ -525,3 +525,147 @@ def es_par_test(shop_id: int, item_id: int) -> bool:
         ``True`` si el par está en ``test.csv``.
     """
     return (int(shop_id), int(item_id)) in cargar_pares_test().index
+
+
+# ---------------------------------------------------------------------------
+# Jerarquía y consolidación para la Predicción
+# ---------------------------------------------------------------------------
+TODOS_ID: int = -1  # Valor centinela de "Todas las tiendas/productos".
+
+
+@st.cache_data(show_spinner=False)
+def productos_prediccion() -> pd.DataFrame:
+    """Productos de test con su categoría principal y categoría 2.
+
+    Returns:
+        Columnas ``item_id``, ``producto``, ``item_category_id``,
+        ``familia`` y ``subcategoria``, ordenadas por ``item_id``.
+    """
+    productos = opciones_prediccion()["productos"][
+        ["item_id", "producto", "item_category_id"]
+    ]
+    categorias = cargar_categorias()[
+        ["item_category_id", "familia", "subcategoria"]
+    ]
+    return productos.merge(categorias, on="item_category_id", how="left")
+
+
+def familias_prediccion() -> list[str]:
+    """Categorías principales con productos en test (orden alfabético).
+
+    Returns:
+        Lista de categorías principales.
+    """
+    return sorted(productos_prediccion()["familia"].unique())
+
+
+def segundas_prediccion(familia: str) -> list[str]:
+    """Categorías 2 de una categoría principal (orden alfabético).
+
+    Args:
+        familia: Categoría principal.
+
+    Returns:
+        Lista de categorías 2 con productos en test.
+    """
+    productos = productos_prediccion()
+    return sorted(
+        productos.loc[productos.familia.eq(familia), "subcategoria"].unique()
+    )
+
+
+def productos_jerarquia(familia: str, subcategoria: str) -> pd.DataFrame:
+    """Productos de test dentro de la jerarquía elegida.
+
+    Args:
+        familia: Categoría principal o ``TODAS``.
+        subcategoria: Categoría 2 o ``TODAS``.
+
+    Returns:
+        Subconjunto de ``productos_prediccion``.
+    """
+    return filtrar_jerarquia(productos_prediccion(), familia, subcategoria)
+
+
+@st.cache_data(show_spinner="Preparando pares de test…")
+def pares_con_jerarquia() -> pd.DataFrame:
+    """Pares de test con tienda, producto y jerarquía de categorías.
+
+    Returns:
+        Una fila por par de ``test.csv`` con el historial calculado.
+    """
+    pares = cargar_pares_test().reset_index()
+    tiendas = cargar_tiendas()[["shop_id", "tienda"]]
+    pares = pares.merge(tiendas, on="shop_id", how="left")
+    return pares.merge(productos_prediccion(), on="item_id", how="left")
+
+
+def pares_filtrados(
+    shop_id: int, familia: str, subcategoria: str, item_id: int
+) -> pd.DataFrame:
+    """Pares de test que cumplen la selección (``TODAS``/``TODOS_ID``).
+
+    Args:
+        shop_id: Tienda o ``TODOS_ID``.
+        familia: Categoría principal o ``TODAS``.
+        subcategoria: Categoría 2 o ``TODAS``.
+        item_id: Producto o ``TODOS_ID``.
+
+    Returns:
+        Pares de ``pares_con_jerarquia`` que cumplen todos los niveles.
+    """
+    pares = filtrar_jerarquia(pares_con_jerarquia(), familia, subcategoria)
+    if shop_id != TODOS_ID:
+        pares = pares.loc[pares.shop_id.eq(shop_id)]
+    if item_id != TODOS_ID:
+        pares = pares.loc[pares.item_id.eq(item_id)]
+    return pares
+
+
+def consolidar_resultados(
+    pares: pd.DataFrame, respuestas: list[dict]
+) -> pd.DataFrame:
+    """Une los pares enviados con la respuesta del API, fila a fila.
+
+    Args:
+        pares: Pares enviados, en el mismo orden que las filas.
+        respuestas: Resultados de ``/predict_multiple_rows`` concatenados.
+
+    Returns:
+        ``pares`` con ``prediccion``, ``error``, ``uuid`` y ``timestamp``.
+    """
+    resultado = pd.DataFrame(respuestas, index=pares.index)
+    return pares.assign(
+        prediccion=pd.to_numeric(resultado["item_cnt_month"]),
+        error=resultado["error"].fillna(""),
+        uuid=resultado["uuid"],
+        timestamp=resultado["timestamp"],
+    )
+
+
+def desglose(
+    resultados: pd.DataFrame, nivel: str, top: int | None = None
+) -> pd.DataFrame:
+    """Suma de la predicción y de las ventas de oct-2015 por nivel.
+
+    Args:
+        resultados: Salida de ``consolidar_resultados``.
+        nivel: ``tienda``, ``familia``, ``subcategoria`` o ``producto``.
+        top: Si se indica, solo los ``top`` de mayor predicción.
+
+    Returns:
+        Columnas ``nivel``, ``prediccion``, ``oct_2015``, ``pares`` y
+        ``participacion`` (fracción del total), de mayor a menor.
+    """
+    tabla = (
+        resultados.groupby(nivel, as_index=False)
+        .agg(
+            prediccion=("prediccion", "sum"),
+            oct_2015=("lag_1", "sum"),
+            pares=("item_id", "size"),
+        )
+        .sort_values("prediccion", ascending=False)
+    )
+    total = tabla["prediccion"].sum()
+    tabla["participacion"] = tabla["prediccion"] / total if total else 0.0
+    return tabla.head(top) if top else tabla

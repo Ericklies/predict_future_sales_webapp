@@ -37,6 +37,8 @@ MES_PREDICCION: int = 34  # noviembre 2015, único mes que predice la app
 ETIQUETA_MES_PREDICCION: str = "Noviembre 2015 (mes 34)"
 MIN_PARES: int = 1
 MAX_PARES: int = 8
+TAMANO_LOTE: int = 1000  # Máximo de filas por llamada al API.
+TOP_N_CONSOLIDADO: int = 15
 CLIP_PREDICCION: tuple[float, float] = (0.0, 20.0)
 TOP_N_GRAFICAS: int = 15
 

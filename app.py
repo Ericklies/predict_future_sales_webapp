@@ -7,6 +7,7 @@ Ejecutar con::
 
 import streamlit as st
 
+from components.encabezado import aplicar_estilo_marca
 from components.menu import menu_lateral
 from core import config
 from views.dashboard import mostrar_dashboard
@@ -24,5 +25,6 @@ VISTAS = {
     config.VISTA_PREDICCION: mostrar_prediccion,
 }
 
+aplicar_estilo_marca()
 vista = menu_lateral()
 VISTAS[vista]()

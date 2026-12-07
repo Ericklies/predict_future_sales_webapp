@@ -29,6 +29,7 @@ ARCHIVO_PARES_TEST: Path = DATA_DIR / "pares_test.parquet"
 ARCHIVO_TIENDAS: Path = DATA_DIR / "catalogo_tiendas.csv"
 ARCHIVO_CATEGORIAS: Path = DATA_DIR / "catalogo_categorias.csv"
 ARCHIVO_PRODUCTOS: Path = DATA_DIR / "catalogo_productos.parquet"
+ARCHIVO_LOGO: Path = BASE_DIR / "assets" / "logo_galileo.png"
 
 # --- Negocio ---------------------------------------------------------------
 PRIMER_ANIO: int = 2013
@@ -74,7 +75,8 @@ COLUMNAS_ES: dict[str, str] = {
     "periodo": "Mes",
     "tienda": "Tienda",
     "categoria": "Categoría",
-    "familia": "Familia",
+    "familia": "Categoría principal",
+    "subcategoria": "Categoría 2",
     "producto": "Producto",
     "unidades": "Unidades vendidas",
     "ingresos": "Ingresos (RUB)",
@@ -99,7 +101,9 @@ MSG_MODELO_NO_CARGADO: str = (
 # --- Paleta (tema claro y oscuro) -------------------------------------------
 # Colores institucionales de la Universidad Galileo:
 #   azul marino #002B5C (mar), terracota #E2725B (tierra),
-#   celeste #5DADE2 (firmamento).
+#   celeste #5DADE2 (firmamento) y dorado #B89A59 (fondo del logo).
+AZUL_GALILEO: str = "#002b5c"
+DORADO_GALILEO: str = "#b89a59"
 # Tema claro: marcas en azul marino; tema oscuro: marcas en celeste (el azul
 # marino no contrasta sobre fondo oscuro). Validado: contraste >= 3:1 de las
 # marcas contra la superficie y separación OKLab entre series >= 25 (normal)

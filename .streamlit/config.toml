@@ -1,7 +1,7 @@
 # Tema claro y oscuro con los colores de la Universidad Galileo:
-# azul marino #002B5C, terracota #E2725B, celeste #5DADE2.
-# El usuario cambia entre ambos en el menú ⋮ -> Settings. Debe coincidir
-# con core/config.py -> PALETA.
+# azul marino #002B5C, terracota #E2725B, celeste #5DADE2 y dorado #B89A59
+# (fondo del logo). El usuario cambia entre ambos en el menú ⋮ -> Settings.
+# Debe coincidir con core/config.py -> PALETA.
 
 [server]
 port = 8501
@@ -17,10 +17,19 @@ baseRadius = "medium"
 [theme.light]
 primaryColor = "#002B5C"
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F2F5F9"
+secondaryBackgroundColor = "#F4F1EA"
 textColor = "#1A1F29"
-borderColor = "#E3E8EF"
+borderColor = "#E2DCCB"
 linkColor = "#002B5C"
+dataframeHeaderBackgroundColor = "#F4F1EA"
+
+# Barra lateral azul marino con acento dorado.
+[theme.light.sidebar]
+backgroundColor = "#002B5C"
+secondaryBackgroundColor = "#0A3A70"
+textColor = "#FFFFFF"
+primaryColor = "#B89A59"
+borderColor = "#24507F"
 
 [theme.dark]
 primaryColor = "#5DADE2"
@@ -29,3 +38,11 @@ secondaryBackgroundColor = "#16233A"
 textColor = "#E8EEF6"
 borderColor = "#22304A"
 linkColor = "#5DADE2"
+dataframeHeaderBackgroundColor = "#16233A"
+
+[theme.dark.sidebar]
+backgroundColor = "#001A38"
+secondaryBackgroundColor = "#0A2A50"
+textColor = "#E8EEF6"
+primaryColor = "#B89A59"
+borderColor = "#1C3A60"

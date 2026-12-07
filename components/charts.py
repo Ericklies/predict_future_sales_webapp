@@ -144,7 +144,10 @@ def serie_tiempo(serie: pd.DataFrame, metrica: str) -> go.Figure:
 
 
 def barras_horizontales(
-    datos: pd.DataFrame, dimension: str, metrica: str
+    datos: pd.DataFrame,
+    dimension: str,
+    metrica: str,
+    resaltar: str | None = None,
 ) -> go.Figure:
     """Barras horizontales ordenadas de mayor (arriba) a menor.
 
@@ -152,17 +155,27 @@ def barras_horizontales(
         datos: Totales por dimensión, ya ordenados de mayor a menor.
         dimension: Columna con las etiquetas.
         metrica: ``unidades`` o ``ingresos``.
+        resaltar: Etiqueta a destacar; las demás barras se atenúan.
 
     Returns:
         Figura de barras.
     """
     paleta = colores()
+    opacidad = (
+        1.0
+        if resaltar is None
+        else [1.0 if v == resaltar else 0.3 for v in datos[dimension]]
+    )
     figura = go.Figure(
         go.Bar(
             x=datos[metrica],
             y=datos[dimension],
             orientation="h",
-            marker={"color": paleta["primario"], "cornerradius": 4},
+            marker={
+                "color": paleta["primario"],
+                "cornerradius": 4,
+                "opacity": opacidad,
+            },
             texttemplate=f"%{{x:{FORMATO_METRICA[metrica]}}}",
             textposition="outside",
             textfont={"color": paleta["texto_secundario"], "size": 11},

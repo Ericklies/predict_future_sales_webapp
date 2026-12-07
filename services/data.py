@@ -124,7 +124,7 @@ def cargar_ventas() -> pd.DataFrame:
     ventas = _agregar_calendario(ventas)
     tiendas = cargar_tiendas()[["shop_id", "tienda"]]
     categorias = cargar_categorias()[
-        ["item_category_id", "categoria", "familia"]
+        ["item_category_id", "categoria", "familia", "subcategoria"]
     ]
     ventas = ventas.merge(tiendas, on="shop_id", how="left")
     ventas = ventas.merge(categorias, on="item_category_id", how="left")
@@ -140,7 +140,11 @@ def cargar_top_productos() -> pd.DataFrame:
     """
     top = pd.read_parquet(config.ARCHIVO_TOP_PRODUCTOS)
     productos = cargar_productos()[["item_id", "producto", "item_category_id"]]
-    return top.merge(productos, on="item_id", how="left")
+    categorias = cargar_categorias()[
+        ["item_category_id", "familia", "subcategoria"]
+    ]
+    top = top.merge(productos, on="item_id", how="left")
+    return top.merge(categorias, on="item_category_id", how="left")
 
 
 @dataclass
@@ -260,10 +264,87 @@ def por_dimension(
     return total.head(top) if top else total
 
 
-def top_productos(
-    top: pd.DataFrame, filtros: Filtros, metrica: str
+TODAS: str = "Todas"
+
+
+def filtrar_jerarquia(
+    frame: pd.DataFrame, familia: str, subcategoria: str
 ) -> pd.DataFrame:
-    """Productos más vendidos dentro de los filtros.
+    """Restringe a una categoría principal y, opcionalmente, a su nivel 2.
+
+    Args:
+        frame: Datos con ``familia`` y ``subcategoria``.
+        familia: Categoría principal o ``TODAS``.
+        subcategoria: Categoría 2 o ``TODAS``.
+
+    Returns:
+        Subconjunto filtrado.
+    """
+    if familia != TODAS:
+        frame = frame.loc[frame["familia"].eq(familia)]
+    if subcategoria != TODAS:
+        frame = frame.loc[frame["subcategoria"].eq(subcategoria)]
+    return frame
+
+
+def por_categoria_2(
+    frame: pd.DataFrame, familia: str, metrica: str
+) -> pd.DataFrame:
+    """Totales por categoría 2 (nivel 2 de la jerarquía).
+
+    Con todas las categorías principales, la etiqueta incluye la principal
+    (``"DVD (Cine)"``) porque hay nombres repetidos (``"PS4"``,
+    ``"Digital"``...).
+
+    Args:
+        frame: Ventas ya filtradas por la jerarquía.
+        familia: Categoría principal elegida o ``TODAS``.
+        metrica: ``unidades`` o ``ingresos``.
+
+    Returns:
+        Columna ``categoria_2`` con los ``TOP_N_GRAFICAS`` mayores.
+    """
+    etiqueta = frame["subcategoria"]
+    if familia == TODAS:
+        etiqueta = etiqueta + " (" + frame["familia"] + ")"
+    return por_dimension(
+        frame.assign(categoria_2=etiqueta),
+        "categoria_2",
+        metrica,
+        config.TOP_N_GRAFICAS,
+    )
+
+
+def opciones_jerarquia(
+    frame: pd.DataFrame, metrica: str, familia: str | None = None
+) -> list[str]:
+    """Opciones de un selector de jerarquía, ordenadas por ventas.
+
+    Args:
+        frame: Ventas filtradas.
+        metrica: ``unidades`` o ``ingresos``.
+        familia: Si se indica, devuelve las categorías 2 de esa principal.
+
+    Returns:
+        ``[TODAS, ...]`` de mayor a menor métrica.
+    """
+    if familia is None:
+        nivel = "familia"
+    else:
+        frame = frame.loc[frame["familia"].eq(familia)]
+        nivel = "subcategoria"
+    orden = por_dimension(frame, nivel, metrica)[nivel].tolist()
+    return [TODAS, *orden]
+
+
+def top_productos(
+    top: pd.DataFrame,
+    filtros: Filtros,
+    metrica: str,
+    familia: str = TODAS,
+    subcategoria: str = TODAS,
+) -> pd.DataFrame:
+    """Productos más vendidos dentro de los filtros y la jerarquía.
 
     Se calcula sobre el top 30 por (mes, tienda); en subconjuntos muy
     pequeños puede omitir productos con pocas ventas (ver README).
@@ -272,13 +353,14 @@ def top_productos(
         top: Tabla de ``cargar_top_productos``.
         filtros: Selección del usuario.
         metrica: ``unidades`` o ``ingresos``.
+        familia: Categoría principal o ``TODAS``.
+        subcategoria: Categoría 2 o ``TODAS``.
 
     Returns:
         Los ``TOP_N_GRAFICAS`` productos con mayor métrica.
     """
-    return por_dimension(
-        filtrar(top, filtros), "producto", metrica, config.TOP_N_GRAFICAS
-    )
+    subset = filtrar_jerarquia(filtrar(top, filtros), familia, subcategoria)
+    return por_dimension(subset, "producto", metrica, config.TOP_N_GRAFICAS)
 
 
 def matriz_heatmap(
@@ -340,7 +422,17 @@ def tabla_negocio(frame: pd.DataFrame) -> pd.DataFrame:
     """
     tabla = frame.assign(
         periodo=[etiqueta_periodo(b) for b in frame["date_block_num"]]
-    )[["periodo", "tienda", "familia", "categoria", "unidades", "ingresos"]]
+    )[
+        [
+            "periodo",
+            "tienda",
+            "familia",
+            "subcategoria",
+            "categoria",
+            "unidades",
+            "ingresos",
+        ]
+    ]
     tabla = tabla.sort_values(["periodo", "tienda"]).round({"ingresos": 0})
     return tabla.rename(columns=config.COLUMNAS_ES)
 
